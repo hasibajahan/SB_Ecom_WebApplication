@@ -1,7 +1,4 @@
 package com.ecommerce.project.model;
-
-
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,10 +14,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.*;
 
 
 //This class represents a single product
@@ -48,7 +42,8 @@ public class Product {
 	private double discount;//25%
 	private double specialPrice;//price-(discount*(1/100)*price) ---> (1000-(1000*0.25))
 	
-	@ManyToOne
+	@Getter
+    @ManyToOne
 	@JoinColumn(name="category_id")
 	private Category category; 
 	
@@ -60,4 +55,5 @@ public class Product {
 			cascade = {CascadeType.PERSIST,CascadeType.MERGE},
 			fetch=FetchType.EAGER)
 	private List<CartItem> products=new ArrayList<>();
+
 }

@@ -1,10 +1,13 @@
 package com.ecommerce.project.service;
 
+import com.ecommerce.project.model.Category;
 import com.ecommerce.project.payload.ProductDTO;
+import com.ecommerce.project.repositories.CategoryRepository;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -14,16 +17,19 @@ public class AIService {
 
     private final ProductService productService;
 
-    public AIService(ChatClient.Builder builder, ProductService productService) {
+    private final CategoryRepository categoryRepository;
+
+    public AIService(ChatClient.Builder builder, ProductService productService, CategoryRepository categoryRepository) {
         this.chatClient = builder.build();
         this.productService = productService;
+        this.categoryRepository = categoryRepository;
     }
 
     public String askAI(String message) {
-        //retrieve product information from the DB
-        List<ProductDTO> products = productService.getProductsForAI();
 
-        // filtering the products list
+        Double maxPrice=null;
+
+        //extract the budget info from the message
         Pattern pattern=Pattern.compile
                 (
                         "(?i)(?:under|below|less than|within)\\s*(?:₹|rs\\.?\\s*)?(\\d+(?:\\.\\d+)?)" +
@@ -33,17 +39,25 @@ public class AIService {
 
         Matcher matcher = pattern.matcher(message);
 
+        String categoryName = null;
+        String lowerCaseMessage= message.toLowerCase();
+
+        for(Category category:categoryRepository.findAll()){
+            if(lowerCaseMessage.contains(category.getCategoryName().toLowerCase())){
+                categoryName=category.getCategoryName();
+                break;
+            }
+        }
+
         if(matcher.find()){
             String priceText = matcher.group(1) != null ? matcher.group(1)
                     : matcher.group(2) != null ? matcher.group(2)
                     : matcher.group(3);
 
-            double maxPrice = Double.parseDouble(priceText);
-
-            products=products.stream()
-                    .filter(product -> product.getSpecialPrice()<=maxPrice)
-                    .toList();
+            maxPrice = Double.parseDouble(priceText);
         }
+        // Product filtering is delegated to ProductService
+        List<ProductDTO> products = productService.getProductsForAI(maxPrice,categoryName);
 
         //for testing
         System.out.println("Products sent to AI: " + products.size());

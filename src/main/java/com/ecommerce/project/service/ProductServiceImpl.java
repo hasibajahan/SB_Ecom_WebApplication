@@ -259,13 +259,17 @@ public class ProductServiceImpl implements ProductService {
 	}
 
 	@Override
-	public List<ProductDTO> getProductsForAI() {
+	public List<ProductDTO> getProductsForAI(Double maxPrice,String categoryName) {
 		List<Product> products = productRepository.findAll();
 
 		return products.stream()
+				.filter(product -> product.getQuantity() != null && product.getQuantity() >0)
+				.filter(product -> maxPrice == null || product.getSpecialPrice() <= maxPrice)
+				.filter(product -> categoryName == null || categoryName.isBlank()
+				|| (product.getCategory()!= null
+						&& product.getCategory().getCategoryName() != null
+						&& product.getCategory().getCategoryName().equalsIgnoreCase(categoryName.trim())))
 				.map(product -> modelMapper.map(product, ProductDTO.class))
 				.toList();
 	}
-
-
 }
