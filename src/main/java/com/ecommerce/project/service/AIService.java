@@ -2,6 +2,9 @@ package com.ecommerce.project.service;
 
 import com.ecommerce.project.tools.ProductTools;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.stereotype.Service;
 
 
@@ -13,11 +16,14 @@ public class AIService {
 
 
     public AIService(ChatClient.Builder builder, ProductTools productTools) {
-        this.chatClient = builder.build();
+        ChatMemory chatMemory = MessageWindowChatMemory.builder().maxMessages(20).build();
+
+        this.chatClient = builder.defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+                .build();
         this.productTools = productTools;
     }
 
-    public String askAI(String message) {
+    public String askAI(String message, String conversationId) {
 
        //construct the prompt
         return chatClient
@@ -32,6 +38,7 @@ public class AIService {
         """)
                 .user(message)
                 .tools(productTools)
+                .advisors(advisorSpec -> advisorSpec.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .call()
                 .content();
     }

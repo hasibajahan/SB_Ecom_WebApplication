@@ -14,13 +14,14 @@ public class AIController {
         this.aiService = aiService;
     }
 
-//    @GetMapping("/ask")
-//    public String askAI(@RequestParam String message) {
-//        return aiService.askAI(message);
-//    }
-
     @PostMapping("/ask")
     public String askAI(@RequestBody AIRequest request) {
-        return aiService.askAI(request.getMessage());
+        String conversationId = (request.getConversationId() != null && !request.getConversationId().isBlank())
+                ? request.getConversationId()
+                : "Default-session";
+
+        return aiService.askAI(request.getMessage(),conversationId);
     }
+
+
 }
